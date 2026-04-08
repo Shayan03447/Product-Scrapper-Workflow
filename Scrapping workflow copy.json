@@ -1,0 +1,651 @@
+{
+  "name": "Scrapping workflow copy",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2000,
+        -1360
+      ],
+      "id": "bd8c923b-acf3-4ea0-a84e-748c47bc1598",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1_L6l4IfIMIM1sPlMkbqmQJLHFNWzQWgMyZGU7vGU_dI",
+          "mode": "list",
+          "cachedResultName": "Website url",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_L6l4IfIMIM1sPlMkbqmQJLHFNWzQWgMyZGU7vGU_dI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_L6l4IfIMIM1sPlMkbqmQJLHFNWzQWgMyZGU7vGU_dI/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1776,
+        -1360
+      ],
+      "id": "ee46adac-f68e-450d-8834-21a92fa6cd47",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6Wy6zW29Pj5LCYao",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d58f239c-ca7c-4341-8924-698efb21314b",
+              "leftValue": "={{ ($json[\"brand_website_url\"] || '').toString().trim().toUpperCase() }}",
+              "rightValue": "=NULL",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "ce215d50-208a-4497-8671-05e78d09daeb",
+              "leftValue": "={{ ($json[\"brand_website_url\"] || '').toString().trim() }}\n",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4814683c-aa8c-4a0f-8d7e-fabbb9371606",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1552,
+        -1360
+      ],
+      "id": "7120bfb1-90f4-4a4a-8499-ab5b72e9479e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const all = $input.all();\n\nreturn all.map(item => {\n  let raw = (item.json.brand_website_url || '').toString().trim();\n\n  // remove trailing spaces\n  raw = raw.replace(/\\s+/g, '');\n\n  // add https if missing\n  if (!raw.startsWith('http://') && !raw.startsWith('https://')) {\n    raw = `https://${raw}`;\n  }\n\n  // fix double slashes issue (optional safety)\n  raw = raw.replace('https://https://', 'https://');\n\n  item.json.normalized_url = raw;\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1328,
+        -1344
+      ],
+      "id": "edce7583-9c60-4ac7-bae9-084dd75f4a3d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1104,
+        -1360
+      ],
+      "id": "0625a228-702c-4fbc-9f61-c1df2fdb54ff",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "url": "=https://r.jina.ai/{{ $json.normalized_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -656,
+        -1424
+      ],
+      "id": "f74c8a4b-a991-4b0d-8707-2360a8044f39",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -880,
+        -1424
+      ],
+      "id": "d04de4aa-1589-42d3-aded-1dcec76e90e0",
+      "name": "Wait",
+      "webhookId": "253e797b-99e2-47aa-a4b7-8a39fd536b01"
+    },
+    {
+      "parameters": {
+        "url": "=https://r.jina.ai/{{ $json.product_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": " application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -512,
+        -1104
+      ],
+      "id": "17779c7b-6555-47b0-a693-f911ec10eb37",
+      "name": "HTTP Request1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -208,
+        -1424
+      ],
+      "id": "cb9850db-89e6-499e-a269-5ff661f50370",
+      "name": "Wait1",
+      "webhookId": "5f49a80f-16f8-478b-8724-4f17aaed1c08"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -32,
+        -1408
+      ],
+      "id": "00fafa36-2404-4db3-bede-09bcfd80ef8b",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        384,
+        -1424
+      ],
+      "id": "23506197-9083-49e1-907b-8b84d2adcf1d",
+      "name": "Loop Over Items2"
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        -1408
+      ],
+      "id": "a713a936-3d6c-4919-892a-12cb600d0bb6",
+      "name": "Wait3",
+      "webhookId": "a65505f5-e5ad-4add-80ff-047353e72a03"
+    },
+    {
+      "parameters": {
+        "url": "=https://r.jina.ai/{{ $json.product_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        800,
+        -1408
+      ],
+      "id": "c3ae93b7-d287-40fc-a040-0d4b09636264",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json.data;\nlet text, currentUrl;\n\nif (typeof data === 'string') {\n  text = data;\n  const urlMatch = data.match(/URL Source:\\s*(https?:\\/\\/[^\\s\\n]+)/);\n  currentUrl = urlMatch ? urlMatch[1].trim() : '';\n} else {\n  text = data.content || '';\n  currentUrl = data.url || '';\n}\n\nif (!text || !currentUrl) {\n  return [];\n}\n\nconst allLinks = text.match(/https?:\\/\\/[^\\s\\)\\]\\>\"']+/g) || [];\n\n// Ignore these domains\nconst ignoredDomains = [\n  'cdn.salla', 'salla.network', 'wa.me', 'instagram.com',\n  'snapchat.com', 'tiktok.com', 't.me', 'youtube.com',\n  'saudibusiness', 'smartwats.com', 'google.com', 'twitter.com'\n];\n\n// count each domain\nconst domainCounts = {};\nallLinks.forEach(url => {\n  const domain = url.split('/').slice(0, 3).join('/');\n  const shouldIgnore = ignoredDomains.some(d => domain.includes(d));\n  if (!shouldIgnore && domain.startsWith('http')) {\n    domainCounts[domain] = (domainCounts[domain] || 0) + 1;\n  }\n});\n\n// Identify the most useable domains\nconst sortedDomains = Object.entries(domainCounts).sort((a, b) => b[1] - a[1]);\n\nlet baseUrl;\nif (sortedDomains.length > 0 && !sortedDomains[0][0].includes('salla.sa')) {\n  // Custom domain store (jaise hakawi-sa.com)\n  baseUrl = sortedDomains[0][0];\n} else {\n  // Normal salla store (like salla.sa/ourdays)\n  baseUrl = currentUrl.split('/').slice(0, 4).join('/');\n}\n\nconst skip = [\n  '/offers', '/category', '/cart',\n  '/latest-products', '/redirect', '/most-Sales-products',\n  '/search', '/tag', '/tags', '/wishlist',\n  '/account', '/checkout', '/sitemap'\n];\n\nconst filtered = allLinks.filter(url => {\n  if (!url.startsWith(baseUrl)) return false;\n  if (url === baseUrl || url === baseUrl + '/' || url.includes('#')) return false;\n  if (url.includes('%3C') || url.includes('%3E')) return false;\n  return !skip.some(s => url.toLowerCase().includes(s.toLowerCase()));\n});\n\nconst unique = [...new Set(filtered)];\nreturn unique.map(url => ({ json: { product_url: url, store: baseUrl } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        -1424
+      ],
+      "id": "536d5ed5-9399-4af0-9f92-d174fbd3623f",
+      "name": "Code in JavaScript 1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json.data;\nlet text, currentUrl;\n\nif (typeof data === 'string') {\n  text = data;\n  const urlMatch = data.match(/URL Source:\\s*(https?:\\/\\/[^\\s\\n]+)/);\n  currentUrl = urlMatch ? urlMatch[1].trim() : '';\n} else {\n  text = data.content || '';\n  currentUrl = data.url || '';\n}\n\nif (!text || !currentUrl) { return []; }\n\nconst allLinks = text.match(/https?:\\/\\/[^\\s\\)\\]\\>\"']+/g) || [];\n\nconst ignoredDomains = [\n  'cdn.salla', 'salla.network', 'wa.me', 'instagram.com',\n  'snapchat.com', 'tiktok.com', 't.me', 'youtube.com',\n  'saudibusiness', 'smartwats.com', 'google.com', 'twitter.com'\n];\n\nconst domainCounts = {};\nallLinks.forEach(url => {\n  const domain = url.split('/').slice(0, 3).join('/');\n  const shouldIgnore = ignoredDomains.some(d => domain.includes(d));\n  if (!shouldIgnore && domain.startsWith('http')) {\n    domainCounts[domain] = (domainCounts[domain] || 0) + 1;\n  }\n});\n\nconst sortedDomains = Object.entries(domainCounts).sort((a, b) => b[1] - a[1]);\n\nlet baseUrl;\nif (sortedDomains.length > 0 && !sortedDomains[0][0].includes('salla.sa')) {\n  baseUrl = sortedDomains[0][0];\n} else {\n  baseUrl = currentUrl.split('/').slice(0, 4).join('/');\n}\n\nconst skip = [\n  '/offers', '/category', '/cart', '/latest-products',\n  '/redirect', '/most-Sales-products', '/search',\n  '/tag', '/tags', '/wishlist', '/account', '/checkout', '/sitemap'\n];\n\nconst filtered = allLinks.filter(url => {\n  if (!url.startsWith(baseUrl)) return false;\n  if (url === baseUrl || url === baseUrl + '/' || url.includes('#')) return false;\n  if (url.includes('%3C') || url.includes('%3E')) return false;\n  return !skip.some(s => url.toLowerCase().includes(s.toLowerCase()));\n});\n\nconst unique = [...new Set(filtered)];\nreturn unique.map(url => ({ json: { product_url: url, store: baseUrl } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        -1040
+      ],
+      "id": "eb8c4c60-fb07-4bac-a1b8-97bee3581e15",
+      "name": "Code in JavaScript 2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nconst seen = new Set();\nconst unique = [];\nfor (const item of allItems) {\n  const url = item.json.product_url;\n  if (!seen.has(url)) {\n    seen.add(url);\n    unique.push({ json: { product_url: url, store: item.json.store } });\n  }\n}\nreturn unique;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        -1424
+      ],
+      "id": "f85b1554-9c98-49d9-a961-b28a3fa14e9e",
+      "name": "Code in JavaScript 3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json.data;\nconst product_url = data.url;\n\n// Store base URL\nconst parts = product_url.split('/');\nconst store = parts.slice(0, 4).join('/');\n\n// Title — directly available\nconst title = data.title || 'No title found';\n\n// Image — og:image from metadata (most reliable, exact product image)\nconst image_url = (data.metadata && data.metadata['og:image'])\n  ? data.metadata['og:image']\n  : 'No image found';\n\nreturn [{\n  json: {\n    store,\n    product_url,\n    title,\n    image_url\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        -1088
+      ],
+      "id": "61e597b7-8791-40a3-bb4a-63f4248f40e4",
+      "name": "Code in JavaScript 4"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1l4q5tGh5iCHAbS3b0-I_e5ti5Kzq7ZjcaI3D5JN9A1g",
+          "mode": "list",
+          "cachedResultName": "Result 2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l4q5tGh5iCHAbS3b0-I_e5ti5Kzq7ZjcaI3D5JN9A1g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1l4q5tGh5iCHAbS3b0-I_e5ti5Kzq7ZjcaI3D5JN9A1g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "product_url": "= {{ $json.product_url }}",
+            "image_url": "= {{ $json.image_url }}",
+            "title": "={{ $json.title }}",
+            "store ": "={{ $json.store }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "store ",
+              "displayName": "store ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "product_url",
+              "displayName": "product_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "image_url",
+              "displayName": "image_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        624,
+        -1616
+      ],
+      "id": "99d653c1-fedd-48ac-aca9-1a263eca8268",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6Wy6zW29Pj5LCYao",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 3
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -336,
+        -1152
+      ],
+      "id": "71cd11a1-f84e-4696-9684-e28ae45abb87",
+      "name": "Wait2",
+      "webhookId": "000f2e6d-53aa-4f12-a545-42af6b67f1d1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript 3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items2": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript 1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript 2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript 3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript 4": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        []
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d1a532c6-c2f0-4188-b4b2-f075a48138b6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3b705f6439b29c86f414936ddc0d6cf5adc89bc3d32b1707bc450a548300e5d7"
+  },
+  "id": "EWoLt65FXyP07Is8",
+  "tags": [
+    {
+      "updatedAt": "2026-04-08T09:20:56.854Z",
+      "createdAt": "2026-04-08T09:20:56.854Z",
+      "id": "J2RHlyS7e8lRe4dV",
+      "name": "seprate"
+    }
+  ]
+}
