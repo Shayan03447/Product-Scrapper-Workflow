@@ -1,123 +1,79 @@
-# 🛒 n8n Salla Product Scraper
+# Salla Product Scraper (n8n)
 
-An automated n8n workflow that extracts product data from Salla-based eCommerce websites and saves it into Google Sheets.
+Automated workflow that scrapes product data from Salla-based eCommerce stores and writes structured output to Google Sheets.
 
----
+## What It Does
 
-## 🚀 Features
+- Reads store URLs from an input Google Sheet
+- Scrapes each store via [Jina AI Reader](https://jina.ai/reader) (`r.jina.ai`)
+- Extracts product title, main image, and product URL
+- Appends results to an output Google Sheet
 
-* 🔗 Reads multiple store URLs from Google Sheets
-* 🌐 Scrapes websites using Jina AI (no API required)
-* 🛍️ Automatically detects product pages
-* 🖼️ Extracts:
+Built for bulk catalog collection without manual page-by-page work.
 
-  * Product Title
-  * Main Image
-  * All Images
-* 📄 Saves structured data back to Google Sheets
-* 🔁 Handles multiple websites using loop automation
-* ⏱️ Built-in rate limiting to avoid blocking
-
----
-
-## 🧠 How It Works
+## How It Works
 
 ```
-Google Sheets (Store URLs)
-        ↓
-Normalize URLs
-        ↓
-Loop Over Each Store
-        ↓
-Fetch HTML via Jina AI
-        ↓
-Extract Product Links
-        ↓
-Loop Over Product Pages
-        ↓
-Extract Title + Images
-        ↓
-Save to Google Sheets
+Input Sheet (store URLs)
+  → Normalize URLs
+  → Loop per store
+  → Fetch HTML via Jina AI
+  → Extract product links
+  → Loop per product
+  → Extract title + image
+  → Append to output sheet
 ```
 
----
+**Two workflow files are included:**
 
-## ⚙️ Requirements
+| File | Notes |
+|------|--------|
+| `Scrapping workflow (1).json` | Original — two-step scrape (listing pages → products) |
+| `Scrapping workflow copy.json` | Simplified — direct product link extraction; better custom-domain support |
 
-* n8n (self-hosted or cloud)
-* Google Sheets API credentials
-* Internet access
+## Requirements
 
----
+- n8n (self-hosted or cloud)
+- Google Sheets OAuth credentials
+- Internet access
 
-## 📦 Workflow Nodes Used
+## Setup
 
-* Google Sheets (Read / Append)
-* HTTP Request
-* Code (JavaScript)
-* SplitInBatches (Loop)
-* Wait Node
-* IF Node
+1. Import either workflow JSON into n8n
+2. Connect Google Sheets credentials
+3. Point the input node to your sheet with a `brand_website_url` column
+4. Point the output node to your results sheet
+5. Run manually via **Execute workflow**
 
----
+## Output Schema
 
-## 🔧 Setup Instructions
+| Column | Description |
+|--------|-------------|
+| `store` | Base store URL |
+| `product_url` | Product page link |
+| `title` | Product name |
+| `image_url` | Main image (`og:image`) |
 
-1. Import the workflow JSON into n8n
-2. Connect your Google Sheets credentials
-3. Add your sheet with website URLs
-4. Update target Google Sheet for output
-5. Run the workflow manually
+## Design Decisions
 
----
+- **Jina AI** — avoids direct scraping blocks; no API key required for basic use
+- **Wait nodes** — rate limiting between requests (3–10s) to reduce IP throttling
+- **Code filters** — skip cart, checkout, search, and social links; dedupe product URLs
+- **Salla-first** — URL patterns tuned for `salla.sa` and common Salla store structures
 
-## ⚠️ Important Notes
+## Known Limits
 
-* Uses `https://r.jina.ai/` to bypass website restrictions
-* Rate limiting is applied to avoid IP blocking
-* Works best with Salla-based stores
-* Some dynamic websites may require adjustments
+- No price or description extraction yet
+- Jina rate limits if requests are too fast
+- Non-Salla or heavily dynamic sites may need workflow tweaks
+- Occasional non-product images (logos/icons) may pass filters
 
----
+## Roadmap
 
-## 🐛 Known Issues
+- Price and description extraction
+- Retry logic and error reporting
+- Proxy rotation for higher volume
 
-* Jina API may return rate limit errors if requests are too fast
-* Some non-product links may still appear (filtered in code)
-* Image filtering is basic (logos/icons may occasionally pass through)
+## License
 
----
-
-## 💡 Future Improvements
-
-* Add price extraction
-* Add product description scraping
-* Proxy rotation support
-* Error handling & retries
-* Multi-threaded scraping
-
----
-
-## 📸 Example Output
-
-| Title        | Main Image | Product URL  |
-| ------------ | ---------- | ------------ |
-| Product Name | Image URL  | Product Link |
-
----
-
-## 🤝 Contributing
-
-Feel free to fork this repo and improve the workflow!
-
----
-
-## 📄 License
-
-MIT License
-
----
-
-## 👨‍💻 Author
-
-Built using n8n automation & web scraping techniques.
+MIT
